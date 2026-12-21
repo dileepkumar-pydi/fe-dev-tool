@@ -1,3 +1,5 @@
+import { formatUuidBatch } from '../tools/uuidExport'
+import { JavaTools } from './JavaTools'
 import { ImageToolsPage } from './ImageToolsPage'
 import { WebFormatter, JwtDecoder, RegexTester, DiffChecker } from './AdditionalTools'
 import { useState } from 'react'
@@ -19,7 +21,7 @@ import {
   fetchTextStats,
   runJsonTool,
   generateHash,
-  generateUuid,
+  generateUuidBatch,
   htmlToPdf,
   inspectFile,
   jpgToPdf,
@@ -34,13 +36,18 @@ import {
   reorderPdfPages as reorderPdfPagesApi,
   rotatePdfFile,
   splitPdfFile,
-  transformTextCase,
+  transformText,
   validateUuid,
   wordToPdf,
 } from '../services/devToolApi'
 
 const HASH_ALGORITHMS = ['SHA-256', 'SHA-512', 'SHA-1', 'MD5']
-const TEXT_TRANSFORMS = ['upper', 'lower', 'title', 'sentence', 'reverse']
+const TEXT_TRANSFORMS = {
+  upper: 'UPPER CASE', lower: 'lower case', title: 'Title Case', sentence: 'Sentence case',
+  camel: 'camelCase', pascal: 'PascalCase', snake: 'snake_case', kebab: 'kebab-case',
+  constant: 'CONSTANT_CASE', reverse: 'Reverse text', slug: 'URL slug', lines: 'Clean and sort lines',
+}
+const LINE_DEFAULTS = { trim: true, removeBlank: true, unique: true, ignoreCase: false, sort: 'none' }
 const ESCAPE_TYPES = ['url', 'html', 'javascript']
 const BASE_OPTIONS = [
   { label: 'Binary (Base 2)', value: 2 },
@@ -60,6 +67,7 @@ export function ToolPage({ page, operation = '' }) {
         description={page.description}
       />
 
+      {page.id === 'java' ? <JavaTools page={page} operation={operation} /> : null}
       {page.id === 'web' ? <WebFormatter /> : null}
       {page.id === 'jwt' ? <JwtDecoder /> : null}
       {page.id === 'regex' ? <RegexTester /> : null}
@@ -948,13 +956,21 @@ function HashTool({ page }) {
 function TextTool({ page }) {
   const [input, setInput] = useState('')
   const [transform, setTransform] = useState('upper')
-  const [result, setResult] = useState(page.outputPlaceholder)
+  const [result, setResult] = useState(null)
   const [message, setMessage] = useState('')
   const [stats, setStats] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
 
+  const [options, setOptions] = useState(LINE_DEFAULTS)
+
+  function clearOutput() {
+    setStats(null)
+    setResult(null)
+    setMessage('')
+  }
+
   const handleTransform = async () => {
-    if (!input.trim()) {
+    if (!input || (transform !== 'lines' && !input.trim())) {
       setMessage('Enter text to transform.')
       return
     }
@@ -963,15 +979,15 @@ function TextTool({ page }) {
     setMessage('')
 
     try {
-      const [caseResponse, statsResponse] = await Promise.all([
-        transformTextCase(input, transform),
+      const [response, statsResponse] = await Promise.all([
+        transformText(input, transform, options),
         fetchTextStats(input),
       ])
-      setResult(caseResponse.data.result)
+      setResult(response.data.result)
       setStats(statsResponse.data)
-      setMessage(caseResponse.status.description)
+      setMessage(response.data.result === '' ? 'The result is empty.' : response.status.description)
     } catch (error) {
-      setResult(page.outputPlaceholder)
+      clearOutput()
       setMessage(error.message)
     } finally {
       setIsLoading(false)
@@ -985,18 +1001,28 @@ function TextTool({ page }) {
           className="tool-textarea"
           placeholder="Enter text to transform..."
           value={input}
-          onChange={(event) => setInput(event.target.value)}
+          aria-label="Text to transform"
+          disabled={isLoading}
+          onChange={(event) => { setInput(event.target.value); clearOutput() }}
         />
 
         <div className="tool-control-group">
-          <label className="form-field__label">Transformation</label>
-          <SegmentedControl
-            options={TEXT_TRANSFORMS}
-            selected={transform}
-            onSelect={setTransform}
-            formatLabel={(value) => (value === 'upper' ? 'UPPER' : capitalize(value))}
-            columns={5}
-          />
+          <label className="form-field__label" htmlFor="text-transform">Transformation</label>
+          <select id="text-transform" className="tool-select" value={transform} disabled={isLoading}
+            onChange={(event) => { setTransform(event.target.value); clearOutput() }}>
+            {Object.entries(TEXT_TRANSFORMS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+          {transform === 'lines' && <>
+            <OptionChecks labels={{ trim: 'Trim each line', removeBlank: 'Remove blank lines', unique: 'Remove duplicates', ignoreCase: 'Ignore case' }}
+              values={options} disabled={isLoading} onChange={(next) => { setOptions(next); clearOutput() }} />
+            <label className="form-field__label" htmlFor="line-order">Line order</label>
+            <select id="line-order" className="tool-select" value={options.sort} disabled={isLoading}
+              onChange={(event) => { setOptions({ ...options, sort: event.target.value }); clearOutput() }}>
+              <option value="none">Keep original order</option>
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </>}
         </div>
 
         <div className="action-row">
@@ -1006,13 +1032,12 @@ function TextTool({ page }) {
           <button
             type="button"
             className="tool-icon-button"
-            aria-label="Reset"
+            aria-label="Reset" disabled={isLoading}
             onClick={() => {
               setInput('')
               setTransform('upper')
-              setResult(page.outputPlaceholder)
-              setStats(null)
-              setMessage('')
+              clearOutput()
+              setOptions(LINE_DEFAULTS)
             }}
           >
             ↻
@@ -1037,13 +1062,20 @@ function TextTool({ page }) {
             type="button"
             className="tool-header-icon"
             aria-label="Copy output"
-            onClick={() => copyText(result, setMessage, page.outputPlaceholder)}
+            disabled={!result}
+            onClick={() => copyText(result, setMessage)}
           >
             ⧉
           </button>
         }
       >
-        <pre className="output-panel output-panel--code">{result}</pre>
+        <pre className="output-panel output-panel--code">{result ?? page.outputPlaceholder}</pre>
+        {result && <div className="action-row">
+          <button className="tool-action" type="button" disabled={isLoading}
+            onClick={() => { setInput(result); clearOutput() }}>Use as input</button>
+          <button className="tool-action" type="button"
+            onClick={() => downloadFile(new Blob([result], { type: 'text/plain' }), 'output.txt')}>Download</button>
+        </div>}
       </SurfaceCard>
     </div>
   )
@@ -1394,27 +1426,72 @@ function EscapeTool({ page }) {
   )
 }
 
-function UuidTool() {
+function OptionChecks({ labels, values, onChange, disabled }) {
+  return <div className="tool-options">
+    {Object.entries(labels).map(([key, label]) => (
+      <label key={key}>
+        <input type="checkbox" checked={values[key]} disabled={disabled}
+          onChange={(event) => onChange({ ...values, [key]: event.target.checked })} />
+        {label}
+      </label>
+    ))}
+  </div>
+}
+
+function UuidGenerator() {
+  const [count, setCount] = useState('5')
   const [generated, setGenerated] = useState([])
-  const [uuidInput, setUuidInput] = useState('')
-  const [validation, setValidation] = useState(null)
+  const [options, setOptions] = useState({ uppercase: false, compact: false, json: false })
+  const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const output = formatUuidBatch(generated, options)
 
-  const handleGenerate = async (count) => {
-    setIsLoading(true)
+  async function generate(event) {
+    event.preventDefault()
+    setBusy(true)
     setMessage('')
-
     try {
-      const responses = await Promise.all(Array.from({ length: count }, () => generateUuid()))
-      setGenerated(responses.map((response) => response.data.result))
-      setMessage(`Generated ${count} UUID${count > 1 ? 's' : ''} successfully.`)
+      const response = await generateUuidBatch(Number(count))
+      setGenerated(response.data)
     } catch (error) {
       setMessage(error.message)
     } finally {
-      setIsLoading(false)
+      setBusy(false)
     }
   }
+
+  return (
+    <SurfaceCard title="Generate UUIDs">
+      <form onSubmit={generate}>
+        <label className="form-field__label" htmlFor="uuid-count">Number of UUIDs (1–1,000)</label>
+        <input id="uuid-count" className="tool-input" required type="number" min="1" max="1000"
+          value={count} disabled={busy} onChange={(event) => setCount(event.target.value)} />
+        <OptionChecks labels={{ uppercase: 'Uppercase', compact: 'No hyphens', json: 'JSON array' }}
+          values={options} onChange={(next) => { setOptions(next); setMessage('') }} />
+        <div className="action-row">
+          <button className="tool-action tool-action--primary" type="submit" disabled={busy}>
+            {busy ? 'Generating…' : 'Generate UUIDs'}
+          </button>
+        </div>
+      </form>
+      {generated.length > 0 && <div className="action-row">
+        <button className="tool-action" type="button" disabled={busy}
+          onClick={() => copyText(output, setMessage)}>Copy all ({generated.length})</button>
+        <button className="tool-action" type="button" disabled={busy}
+          onClick={() => downloadFile(new Blob([output], { type: options.json ? 'application/json' : 'text/plain' }),
+            options.json ? 'uuids.json' : 'uuids.txt')}>Download</button>
+      </div>}
+      <StatusMessage message={message} />
+      <pre className="output-panel output-panel--code uuid-preview">{generated.length ? output : 'Generated UUIDs will appear here.'}</pre>
+    </SurfaceCard>
+  )
+}
+
+function UuidTool() {
+  const [uuidInput, setUuidInput] = useState('')
+  const [validation, setValidation] = useState(null)
+  const [message, setMessage] = useState('')
+  const [validating, setValidating] = useState(false)
 
   const handleValidate = async () => {
     if (!uuidInput.trim()) {
@@ -1422,7 +1499,7 @@ function UuidTool() {
       return
     }
 
-    setIsLoading(true)
+    setValidating(true)
     setMessage('')
 
     try {
@@ -1433,36 +1510,13 @@ function UuidTool() {
       setValidation(null)
       setMessage(error.message)
     } finally {
-      setIsLoading(false)
+      setValidating(false)
     }
   }
 
   return (
     <div className="tool-grid">
-      <SurfaceCard title="Generate UUIDs">
-        <div className="action-row action-row--uuid">
-          {[1, 5, 10].map((count, index) => (
-            <button
-              key={count}
-              type="button"
-              className={`tool-action${index === 0 ? ' tool-action--primary' : ''}`}
-              onClick={() => handleGenerate(count)}
-              disabled={isLoading}
-            >
-              {count === 1 ? 'Generate 1 UUID' : `Generate ${count}`}
-            </button>
-          ))}
-        </div>
-
-        <div className="output-panel output-panel--stacked output-panel--dashed">
-          {generated.length ? (
-            generated.map((value) => <OutputItem key={value} label="UUID" value={value} />)
-          ) : (
-            'Click a button to generate UUIDs'
-          )}
-        </div>
-      </SurfaceCard>
-
+      <UuidGenerator />
       <SurfaceCard title="Validate UUID">
         <div className="form-fields">
           <div className="form-field">
@@ -1472,21 +1526,21 @@ function UuidTool() {
             <input
               id="uuid-input"
               className="tool-input"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              value={uuidInput}
-              onChange={(event) => setUuidInput(event.target.value)}
+              placeholder="With or without hyphens"
+              value={uuidInput} disabled={validating}
+              onChange={(event) => { setUuidInput(event.target.value); setValidation(null); setMessage('') }}
             />
           </div>
         </div>
 
         <div className="action-row">
-          <button type="button" className="tool-action tool-action--primary" onClick={handleValidate} disabled={isLoading}>
-            {isLoading ? 'Validating...' : 'Validate'}
+          <button type="button" className="tool-action tool-action--primary" onClick={handleValidate} disabled={validating}>
+            {validating ? 'Validating...' : 'Validate'}
           </button>
           <button
             type="button"
             className="tool-icon-button"
-            aria-label="Reset"
+            aria-label="Reset" disabled={validating}
             onClick={() => {
               setUuidInput('')
               setValidation(null)

@@ -2,6 +2,7 @@ import { imageOperations } from './imageTools'
 
 export const sidebarItems = [
   { id: 'dashboard', label: 'All tools', icon: '⌂', type: 'page' },
+  { id: 'java', label: 'Java Tools', icon: '☕', type: 'tool' },
   { id: 'json', label: 'JSON Tools', icon: '{}', type: 'tool' },
   { id: 'web', label: 'Web Formatter', icon: 'code', type: 'tool' },
   { id: 'text', label: 'Text Tools', icon: '📄', type: 'tool' },
@@ -21,6 +22,7 @@ export const sidebarItems = [
 ]
 
 export const dashboardCategories = [
+  { id: 'java', title: 'Java Tools', description: 'Debug JVM errors, inspect Maven conflicts, and preview Spring schedules', color: 'orange', icon: '☕' },
   { id: 'image', title: 'Image Tools', description: 'Compress, resize, crop, convert, and edit images', color: 'teal', icon: 'image' },
   { id: 'web', title: 'Web Formatter Tools', description: 'Format HTML, CSS, and JavaScript', color: 'teal', icon: 'code' },
   { id: 'jwt', title: 'JWT Decoder Tools', description: 'Inspect token claims and expiry', color: 'amber', icon: 'key' },
@@ -29,17 +31,29 @@ export const dashboardCategories = [
   { id: 'base64', title: 'Base64 Tools', description: 'Encode and decode Base64 data', color: 'sky', icon: '</>' },
   { id: 'json', title: 'JSON Tools', description: 'Format, query, and convert JSON', color: 'pink', icon: '{}' },
   { id: 'hash', title: 'Hash Tools', description: 'Generate SHA, MD5, and other hashes', color: 'green', icon: '#' },
-  { id: 'text', title: 'Text Tools', description: 'Transform and analyze text', color: 'orange', icon: '📄' },
+  { id: 'text', title: 'Text Tools', description: 'Clean lines, convert case, and generate slugs', color: 'orange', icon: '📄' },
   { id: 'timestamp', title: 'Timestamp Tools', description: 'Convert timestamps and dates', color: 'rose', icon: '◔' },
   { id: 'number', title: 'Number Tools', description: 'Convert between number bases', color: 'indigo', icon: '010' },
   { id: 'escape', title: 'Escape Tools', description: 'Escape and unescape strings', color: 'teal', icon: '🛡' },
-  { id: 'uuid', title: 'UUID Tools', description: 'Generate and validate UUIDs', color: 'sky', icon: '✣' },
+  { id: 'uuid', title: 'UUID Tools', description: 'Generate, export, and validate UUIDs', color: 'sky', icon: '✣' },
   { id: 'color', title: 'Color Tools', description: 'Convert color formats', color: 'purple', icon: 'palette' },
   { id: 'file', title: 'File Tools', description: 'Analyze and process files', color: 'amber', icon: '⇪' },
   { id: 'pdf', title: 'PDF Tools', description: 'Merge, split, and organize PDFs', color: 'rose', icon: '▤' },
 ]
 
 export const toolPages = {
+  java: {
+    id: 'java', category: 'Java Tools', title: 'Java Tools',
+    description: 'Inspect JVM failures, troubleshoot builds and configuration, or generate Java 17 records.',
+    operations: [
+      { id: 'trace', label: 'Stack trace', description: 'Follow the exception chain from root cause to wrapper and locate your application frames.' },
+      { id: 'threads', label: 'Thread dump', description: 'Group jstack or jcmd threads by state, stack and monitor. Find blocked threads and matching lock owners.' },
+      { id: 'maven', label: 'Maven conflicts', description: 'Trace omitted dependency versions to their parents using verbose Maven dependency tree output.' },
+      { id: 'properties', label: 'Properties diff', description: 'Compare Java .properties files by key, flag duplicate definitions and hide values in the report.' },
+      { id: 'cron', label: 'Spring cron', description: 'Preview @Scheduled runs with Spring’s six-field cron parser, local offsets and UTC times.' },
+      { id: 'record', label: 'JSON to Java record', description: 'Generate Java 17 DTOs with nested records, typed lists and Jackson property mappings.' },
+    ],
+  },
   image: { id: 'image', category: 'Image Tools', title: 'Image Tools', description: 'Compress, resize, crop, convert, watermark, and edit images.', operations: imageOperations },
   web: { id: 'web', category: 'Web Tools', title: 'Web Formatter', description: 'Format HTML, CSS, and JavaScript code in your browser.' },
   jwt: { id: 'jwt', category: 'JWT Tools', title: 'JWT Decoder', description: 'Inspect JSON Web Token headers, payloads, and expiry claims.' },
@@ -92,7 +106,7 @@ export const toolPages = {
     id: 'text',
     category: 'Text Tools',
     title: 'Text Transformer',
-    description: 'Transform text case and analyze text statistics',
+    description: 'Convert naming styles, generate URL slugs, sort lines, remove duplicates, and count words.',
     outputPlaceholder: 'Transformed text will appear here...',
   },
   timestamp: {
@@ -140,7 +154,7 @@ export const toolPages = {
     id: 'uuid',
     category: 'UUID Tools',
     title: 'UUID Generator & Validator',
-    description: 'Generate and validate universally unique identifiers (UUIDs)',
+    description: 'Generate up to 1,000 UUIDs, export text or JSON, and validate standard or compact UUIDs.',
   },
   color: {
     id: 'color',

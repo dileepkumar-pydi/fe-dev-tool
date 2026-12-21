@@ -1,6 +1,7 @@
 import { AppIcon } from './AppIcon'
 
 const colorMap = {
+  java: 'orange',
   dashboard: 'sky',
   web: 'teal',
   jwt: 'amber',

@@ -57,7 +57,13 @@ export function generateHash(value, algorithm) {
   })
 }
 
-export function transformTextCase(value, targetCase) {
+export function transformText(value, targetCase, options) {
+  if (targetCase === 'lines') {
+    return apiRequest('/api/text/lines', { method: 'POST', body: { ...options, value } })
+  }
+  if (targetCase === 'slug') {
+    return apiRequest('/api/text/slug', { method: 'POST', body: { value } })
+  }
   return apiRequest('/api/text/case', {
     method: 'POST',
     body: { value, targetCase },
@@ -106,8 +112,8 @@ export function escapeValue(type, mode, value) {
   })
 }
 
-export function generateUuid() {
-  return apiRequest('/api/uuid/generate', {
+export function generateUuidBatch(count) {
+  return apiRequest(`/api/uuid/batch?count=${encodeURIComponent(count)}`, {
     method: 'POST',
   })
 }
@@ -334,4 +340,12 @@ export function processImages(operation, files, options, logo, signal) {
   Object.entries(options).forEach(([key, value]) => formData.append(key, value))
   if (logo) formData.append('logo', logo)
   return apiRequest(`/api/image/${operation}`, { method: 'POST', body: formData, isFormData: true, signal })
+}
+
+export function generateJavaRecord(value, name) {
+  return apiRequest('/api/java/record', { method: 'POST', body: { value, name } })
+}
+
+export function previewSpringCron(expression, zoneId, start, count) {
+  return apiRequest('/api/java/cron', { method: 'POST', body: { expression, zoneId, start, count } })
 }

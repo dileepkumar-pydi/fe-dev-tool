@@ -1,4 +1,5 @@
 export const APP_ROUTES = {
+  java: 'app/java',
   image: 'app/image',
   web: 'app/web',
   jwt: 'app/jwt',

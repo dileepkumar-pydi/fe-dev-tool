@@ -24,14 +24,14 @@ function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [route])
 
-  const operationGroup = ['pdf', 'image'].find((id) => route.startsWith(`${APP_ROUTES[id]}/`))
+  const operationGroup = ['pdf', 'image', 'java'].find((id) => route.startsWith(`${APP_ROUTES[id]}/`))
   const operation = operationGroup ? route.slice(APP_ROUTES[operationGroup].length + 1) : ''
   const hasOperation = operationGroup && toolPages[operationGroup].operations.some((item) => item.id === operation)
 
   const activeItemId = useMemo(() => {
     const matchedEntry = Object.entries(itemRouteMap).find(([, itemRoute]) => itemRoute === route)
-    return matchedEntry?.[0] ?? (route.startsWith('app/pdf/') ? 'pdf' : route.startsWith('app/image/') ? 'image' : route.startsWith('category/') ? route.split('/')[1] : '')
-  }, [route])
+    return matchedEntry?.[0] ?? (operationGroup || (route.startsWith('category/') ? route.split('/')[1] : ''))
+  }, [route, operationGroup])
 
   const handleNavigate = (itemId) => {
     const nextRoute = itemRouteMap[itemId]

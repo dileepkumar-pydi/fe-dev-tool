@@ -325,3 +325,21 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); opac
   .diff-toolbar span { width: 100%; }
   .jwt-result__status { font-size: 13px; }
 }
+
+.tool-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0;
+}
+
+.tool-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tool-options input { accent-color: var(--primary); }
+.uuid-preview { max-height: 25rem; }
