@@ -89,7 +89,8 @@ export function JavaTools({ page, operation }) {
 
 function JavaInspector({ mode, active }) {
   const record = mode === 'record'
-  const [input, setInput] = useState(record ? examples.record : '')
+  const [input, setInput] = useState(examples[mode])
+  const action = record ? 'Generate record' : 'Analyze'
   const [name, setName] = useState('OrderDto')
   const [prefix, setPrefix] = useState('')
   const [result, setResult] = useState(null)
@@ -139,11 +140,11 @@ function JavaInspector({ mode, active }) {
             onChange={(event) => { reset(); setName(event.target.value) }} />
         </label>}
         <textarea className="tool-textarea code-input" aria-label={active.label + ' input'} spellCheck={false}
-          value={input} disabled={busy} placeholder={record ? 'Paste a JSON object here or select Example.' : examples[mode]} onChange={(event) => { reset(); setInput(event.target.value) }} />
+          value={input} disabled={busy} placeholder={record ? 'Paste a JSON object here or select Example.' : 'Paste a ' + active.label.toLowerCase() + ' or select Example.'} onChange={(event) => { reset(); setInput(event.target.value) }} />
         <p className="processing-note">{record ? 'Sample sent to the configured API. Remove sensitive data first.' : 'Analyzed in your browser. No log data is uploaded.'}</p>
         <div className="action-row">
           <button type="button" className="tool-action tool-action--primary" disabled={busy || !input.trim()} onClick={run}>
-            {busy ? 'Working…' : record ? 'Generate record' : 'Analyze'}
+            {busy ? 'Working…' : action}
           </button>
           <button type="button" className="tool-action" disabled={busy} onClick={() => { reset(); setInput('') }}>Clear</button>
         </div>
@@ -152,7 +153,7 @@ function JavaInspector({ mode, active }) {
       <SurfaceCard title={record ? name + '.java' : mode === 'trace' ? 'Cause chain' : 'Thread groups'}
         actions={record && result && <button className="tool-action tool-action--compact" type="button" onClick={copy}>Copy</button>}>
         {!result ? <div className="output-empty">
-          {record && input.trim() ? 'Select Generate record to preview the Java source.' : 'Paste your sample or load the example to get started.'}
+          {input.trim() ? 'Select ' + action + ' to see the result.' : 'Paste your sample or load the example to get started.'}
         </div> :
           <div className="java-report">
             {mode === 'trace' && <TraceReport result={result} />}

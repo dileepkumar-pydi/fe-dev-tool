@@ -46,14 +46,17 @@ function CronReport({ result, zone }) {
 export function JavaBuildTools({ mode }) {
   const cron = mode === 'cron'
   const properties = mode === 'properties'
-  const [input, setInput] = useState(cron ? examples.cron : '')
-  const [updated, setUpdated] = useState('')
+  const [input, setInput] = useState(examples[mode])
+  const [updated, setUpdated] = useState(properties ? examples.updated : '')
   const [zone, setZone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
   const [start, setStart] = useState('')
   const [count, setCount] = useState('5')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const action = cron ? 'Preview runs' : properties ? 'Compare keys' : 'Find conflicts'
+  const hasInput = Boolean(input.trim() || (properties && updated.trim()))
 
   function reset() {
     setResult(null)
@@ -63,7 +66,7 @@ export function JavaBuildTools({ mode }) {
   function fill(example) {
     reset()
     setInput(example ? examples[mode] : '')
-    setUpdated(example ? examples.updated : '')
+    setUpdated(properties && example ? examples.updated : '')
     setStart('')
     setCount('5')
   }
@@ -105,19 +108,19 @@ export function JavaBuildTools({ mode }) {
           </label>
         </> : <>
           <label>{properties ? 'Original .properties' : 'mvn dependency:tree -Dverbose'}
-            <textarea className="tool-textarea code-input" value={input} spellCheck={false} placeholder={examples[mode]}
+            <textarea className="tool-textarea code-input" value={input} spellCheck={false} placeholder={properties ? 'Paste the original properties here.' : 'Paste the verbose Maven dependency tree here.'}
               onChange={(event) => setInput(event.target.value)} />
           </label>
           {properties && <label>Updated .properties
-            <textarea className="tool-textarea code-input" value={updated} spellCheck={false} placeholder={examples.updated}
+            <textarea className="tool-textarea code-input" value={updated} spellCheck={false} placeholder="Paste the updated properties here."
               onChange={(event) => setUpdated(event.target.value)} />
           </label>}
         </>}
         <small>{cron ? 'The configured API calculates run times. No job is scheduled.' :
           properties ? 'Compared locally. The last definition of each key wins.' : 'Analyzed locally. No build data is uploaded.'}</small>
         <div className="action-row">
-          <button className="tool-action tool-action--primary" type="submit" disabled={busy || (!input.trim() && !(properties && updated.trim()))}>
-            {busy ? 'Working…' : cron ? 'Preview runs' : properties ? 'Compare keys' : 'Find conflicts'}
+          <button className="tool-action tool-action--primary" type="submit" disabled={busy || !hasInput}>
+            {busy ? 'Working…' : action}
           </button>
           <button className="tool-action" type="button" disabled={busy} onClick={() => fill(false)}>Clear</button>
         </div>
@@ -127,7 +130,7 @@ export function JavaBuildTools({ mode }) {
     <SurfaceCard title={cron ? 'Upcoming runs' : properties ? 'Key changes' : 'Version conflicts'}>
       {result ? <div className="java-report">
         {cron ? <CronReport result={result} zone={zone} /> : properties ? <PropertyReport result={result} /> : <MavenReport result={result} />}
-      </div> : <div className="output-empty">{cron ? 'Preview the schedule to see upcoming runs.' : 'Paste input or load the example to get started.'}</div>}
+      </div> : <div className="output-empty">{hasInput ? 'Select ' + action + ' to see the result.' : 'Paste input or load the example to get started.'}</div>}
     </SurfaceCard>
   </div>
 }
