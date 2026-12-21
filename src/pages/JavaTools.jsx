@@ -88,13 +88,13 @@ export function JavaTools({ page, operation }) {
 }
 
 function JavaInspector({ mode, active }) {
-  const [input, setInput] = useState('')
+  const record = mode === 'record'
+  const [input, setInput] = useState(record ? examples.record : '')
   const [name, setName] = useState('OrderDto')
   const [prefix, setPrefix] = useState('')
   const [result, setResult] = useState(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const record = mode === 'record'
 
   function reset() {
     setResult(null)
@@ -139,7 +139,7 @@ function JavaInspector({ mode, active }) {
             onChange={(event) => { reset(); setName(event.target.value) }} />
         </label>}
         <textarea className="tool-textarea code-input" aria-label={active.label + ' input'} spellCheck={false}
-          value={input} disabled={busy} placeholder={examples[mode]} onChange={(event) => { reset(); setInput(event.target.value) }} />
+          value={input} disabled={busy} placeholder={record ? 'Paste a JSON object here or select Example.' : examples[mode]} onChange={(event) => { reset(); setInput(event.target.value) }} />
         <p className="processing-note">{record ? 'Sample sent to the configured API. Remove sensitive data first.' : 'Analyzed in your browser. No log data is uploaded.'}</p>
         <div className="action-row">
           <button type="button" className="tool-action tool-action--primary" disabled={busy || !input.trim()} onClick={run}>
@@ -151,7 +151,9 @@ function JavaInspector({ mode, active }) {
       </SurfaceCard>
       <SurfaceCard title={record ? name + '.java' : mode === 'trace' ? 'Cause chain' : 'Thread groups'}
         actions={record && result && <button className="tool-action tool-action--compact" type="button" onClick={copy}>Copy</button>}>
-        {!result ? <div className="output-empty">Paste your sample or load the example to get started.</div> :
+        {!result ? <div className="output-empty">
+          {record && input.trim() ? 'Select Generate record to preview the Java source.' : 'Paste your sample or load the example to get started.'}
+        </div> :
           <div className="java-report">
             {mode === 'trace' && <TraceReport result={result} />}
             {mode === 'threads' && <ThreadReport result={result} />}
