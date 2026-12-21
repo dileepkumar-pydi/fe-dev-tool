@@ -29,7 +29,7 @@ export const featureCards = [
 
 export const categoryCards = [
   { title: 'Base64 Tools', count: '12 tools', icon: '</>' },
-  { title: 'JSON Tools', count: '8 tools', icon: '{}' },
+  { title: 'JSON Tools', count: '11 tools', icon: '{}' },
   { title: 'Hash Tools', count: '15 tools', icon: '#' },
   { title: 'Text Tools', count: '20 tools', icon: '📄' },
   { title: 'Timestamp Tools', count: '6 tools', icon: '◔' },

@@ -17,14 +17,13 @@ import {
   excelToPdf,
   escapeValue,
   fetchTextStats,
-  formatJson,
+  runJsonTool,
   generateHash,
   generateUuid,
   htmlToPdf,
   inspectFile,
   jpgToPdf,
   mergePdfFiles,
-  minifyJson,
   pdfToExcel,
   pdfToJpg,
   pdfToPdfA,
@@ -36,7 +35,6 @@ import {
   rotatePdfFile,
   splitPdfFile,
   transformTextCase,
-  validateJson,
   validateUuid,
   wordToPdf,
 } from '../services/devToolApi'
@@ -748,34 +746,50 @@ function Base64Tool({ page }) {
   )
 }
 
+const jsonModes = {
+  basic: { button: 'Format', label: 'Format, minify & validate' },
+  'sort-keys': { button: 'Sort keys', label: 'Sort keys', hint: 'Sort object keys at every level. Array order stays the same.' },
+  path: { button: 'Query', label: 'Query with JSON Pointer', extension: 'txt' },
+  'to-yaml': { label: 'JSON to YAML', extension: 'yaml' },
+  'from-yaml': { label: 'YAML to JSON', input: 'YAML', sample: 'name: Asha\nactive: true' },
+  'to-jsonl': { label: 'JSON array to JSON Lines', extension: 'jsonl', hint: 'Each array item becomes one line.' },
+  'from-jsonl': { label: 'JSON Lines to JSON array', input: 'JSON Lines', sample: '{"id":1}\n{"id":2}', hint: 'Enter one JSON value per line.' },
+}
+
+const jsonSample = '[{"name":"Asha","id":1},{"name":"Sam","id":2}]'
+
 function JsonTool({ page }) {
-  const [input, setInput] = useState('{"key": "value"}')
-  const [result, setResult] = useState(page.outputPlaceholder)
+  const [mode, setMode] = useState('basic')
+  const [input, setInput] = useState(jsonSample)
+  const [path, setPath] = useState('/0/name')
+  const [result, setResult] = useState(null)
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const config = jsonModes[mode]
+  const source = config.input || 'JSON'
 
-  const runAction = async (action) => {
+  function clearResult() {
+    setResult(null)
+    setMessage('')
+  }
+
+  async function runAction(action) {
+    clearResult()
     if (!input.trim()) {
-      setMessage('Enter JSON before running an action.')
+      setMessage(`Enter ${source} before running an action.`)
       return
     }
-
     setIsLoading(true)
-    setMessage('')
-
     try {
+      const { data, status } = await runJsonTool(action, input, path)
       if (action === 'validate') {
-        const response = await validateJson(input)
-        setResult(JSON.stringify(response.data, null, 2))
-        setMessage(response.data.valid ? 'JSON is valid.' : response.data.message)
+        setResult(JSON.stringify(data, null, 2))
+        setMessage(data.valid ? 'JSON is valid.' : data.message)
       } else {
-        const api = action === 'format' ? formatJson : minifyJson
-        const response = await api(input)
-        setResult(response.data.result)
-        setMessage(response.status.description)
+        setResult(data.result)
+        setMessage(data.result === '' ? 'The result is empty.' : status.description)
       }
     } catch (error) {
-      setResult(page.outputPlaceholder)
       setMessage(error.message)
     } finally {
       setIsLoading(false)
@@ -784,50 +798,55 @@ function JsonTool({ page }) {
 
   return (
     <div className="tool-grid">
-      <SurfaceCard title={page.inputTitle}>
-        <textarea className="tool-textarea" value={input} onChange={(event) => setInput(event.target.value)} />
-
-        <div className="action-row action-row--triple">
-          <button type="button" className="tool-action tool-action--primary" onClick={() => runAction('format')} disabled={isLoading}>
-            {isLoading ? 'Working...' : 'Format'}
+      <SurfaceCard title="Input" actions={
+        <button type="button" className="tool-action tool-action--compact" disabled={isLoading}
+          onClick={() => { setInput(config.sample || jsonSample); setPath('/0/name'); clearResult() }}>
+          Load example
+        </button>
+      }>
+        <label className="form-field__label" htmlFor="json-mode">Operation</label>
+        <select id="json-mode" className="tool-select" disabled={isLoading} value={mode}
+          onChange={(event) => {
+            const next = event.target.value
+            if (input === (config.sample || jsonSample)) setInput(jsonModes[next].sample || jsonSample)
+            setMode(next)
+            clearResult()
+          }}>
+          {Object.entries(jsonModes).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+        </select>
+        {config.hint && <p className="form-field__hint">{config.hint}</p>}
+        {mode === 'path' && <>
+          <label className="form-field__label additional-tools__label" htmlFor="json-pointer">JSON Pointer</label>
+          <input id="json-pointer" className="tool-input code-input" value={path} disabled={isLoading}
+            placeholder="/users/0/name" onChange={(event) => { setPath(event.target.value); clearResult() }} />
+        </>}
+        <label className="form-field__label additional-tools__label" htmlFor="json-source">{source}</label>
+        <textarea id="json-source" className="tool-textarea code-input" spellCheck={false} disabled={isLoading}
+          value={input} onChange={(event) => { setInput(event.target.value); clearResult() }} />
+        <div className={mode === 'basic' ? 'action-row action-row--triple' : 'action-row'}>
+          <button type="button" className="tool-action tool-action--primary" disabled={isLoading}
+            onClick={() => runAction(mode === 'basic' ? 'format' : mode)}>
+            {isLoading ? 'Working...' : config.button || 'Convert'}
           </button>
-          <button type="button" className="tool-action" onClick={() => runAction('minify')} disabled={isLoading}>
-            Minify
-          </button>
-          <button type="button" className="tool-action" onClick={() => runAction('validate')} disabled={isLoading}>
-            Validate
-          </button>
-          <button
-            type="button"
-            className="tool-icon-button"
-            aria-label="Reset"
-            onClick={() => {
-              setInput('{"key": "value"}')
-              setResult(page.outputPlaceholder)
-              setMessage('')
-            }}
-          >
-            ↻
-          </button>
+          {mode === 'basic' && <>
+            <button type="button" className="tool-action" onClick={() => runAction('minify')} disabled={isLoading}>Minify</button>
+            <button type="button" className="tool-action" onClick={() => runAction('validate')} disabled={isLoading}>Validate</button>
+          </>}
+          <button type="button" className="tool-icon-button" aria-label="Clear input" title="Clear input"
+            disabled={isLoading} onClick={() => { setInput(''); clearResult() }}>×</button>
         </div>
-
         <StatusMessage message={message} />
+        <p className="processing-note additional-tools__note">Input is sent to the configured API for processing.</p>
       </SurfaceCard>
-
-      <SurfaceCard
-        title={page.outputTitle}
-        actions={
-          <button
-            type="button"
-            className="tool-header-icon"
-            aria-label="Copy output"
-            onClick={() => copyText(result, setMessage, page.outputPlaceholder)}
-          >
-            ⧉
-          </button>
-        }
-      >
-        <pre className="output-panel output-panel--code">{result}</pre>
+      <SurfaceCard title={page.outputTitle} actions={<>
+        <button type="button" className="tool-action tool-action--compact" disabled={result === null}
+          onClick={() => downloadFile(new Blob([result], { type: 'text/plain;charset=utf-8' }), `output.${config.extension || 'json'}`)}>
+          Download
+        </button>
+        <button type="button" className="tool-header-icon" aria-label="Copy output" disabled={!result}
+          onClick={() => copyText(result, setMessage)}>⧉</button>
+      </>}>
+        <pre className="output-panel output-panel--code">{result ?? page.outputPlaceholder}</pre>
       </SurfaceCard>
     </div>
   )

@@ -1,5 +1,5 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'https://dev-tool-service.onrender.com/v1/dev-tool'
+  import.meta.env?.VITE_API_BASE_URL || 'https://dev-tool-service.onrender.com/v1/dev-tool'
 
 async function apiRequest(path, { method = 'GET', body, headers, isFormData = false, signal } = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -43,24 +43,10 @@ export function base64DecodeText(value) {
   })
 }
 
-export function formatJson(value) {
-  return apiRequest('/api/json/format', {
+export function runJsonTool(action, value, path) {
+  return apiRequest(`/api/json/${action}`, {
     method: 'POST',
-    body: { value },
-  })
-}
-
-export function minifyJson(value) {
-  return apiRequest('/api/json/minify', {
-    method: 'POST',
-    body: { value },
-  })
-}
-
-export function validateJson(value) {
-  return apiRequest('/api/json/validate', {
-    method: 'POST',
-    body: { value },
+    body: action === 'path' ? { json: value, path } : { value },
   })
 }
 

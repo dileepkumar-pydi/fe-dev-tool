@@ -19,6 +19,10 @@ VITE_API_BASE_URL=http://localhost:8080/v1/dev-tool
 
 Without this setting the app uses the existing hosted service. Existing tool processing, including PDF and file operations, uses that API; files are uploaded for processing. The new web formatter, JWT decoder, regex tester, and diff checker run locally without uploading inputs.
 
+## JSON tools
+
+Open `#/app/json` to format, minify, validate, sort nested keys, query with JSON Pointer, or convert between JSON and YAML or JSON Lines. Choose **Load example** for a sample input. Copy or download the output after processing. These operations send the input to the configured API. Sorting and JSON Lines require the matching backend update.
+
 ## Routes
 
 - `#/`: landing page
